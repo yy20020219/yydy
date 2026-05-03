@@ -14,12 +14,14 @@ def render_video_card(video, index):
     user = get_current_user()
     user_id = user['id'] if user else None
     
-    st.markdown(f'<div class="video-card" id="video-{index}">', unsafe_allow_html=True)
+    st.markdown(f'<div class="video-feed-container" id="video-{index}">', unsafe_allow_html=True)
     
-    video_col, actions_col = st.columns([4, 1])
+    st.markdown('<div class="video-player-wrapper">', unsafe_allow_html=True)
     
-    with video_col:
-        st.markdown('<div class="video-container">', unsafe_allow_html=True)
+    main_cols = st.columns([6, 1])
+    
+    with main_cols[0]:
+        st.markdown('<div class="video-section">', unsafe_allow_html=True)
         
         if os.path.exists(video['video_path']):
             st.video(video['video_path'], autoplay=(index == st.session_state['current_video_index']))
@@ -27,11 +29,9 @@ def render_video_card(video, index):
         else:
             st.error("视频文件不存在")
         
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown('<div class="video-overlay-info">', unsafe_allow_html=True)
         
-        st.markdown('<div class="video-info">', unsafe_allow_html=True)
-        
-        user_info_cols = st.columns([1, 3, 2])
+        user_info_cols = st.columns([1, 4, 1])
         with user_info_cols[0]:
             if video.get('user_avatar') and os.path.exists(video['user_avatar']):
                 st.image(video['user_avatar'], width=40)
@@ -39,7 +39,7 @@ def render_video_card(video, index):
                 st.markdown('<div class="avatar-placeholder">👤</div>', unsafe_allow_html=True)
         
         with user_info_cols[1]:
-            st.markdown(f'<span class="username">@{video["username"]}</span>', unsafe_allow_html=True)
+            st.markdown(f'<span class="overlay-username">@{video["username"]}</span>', unsafe_allow_html=True)
             if user and user['id'] != video['user_id']:
                 following = is_following(user['id'], video['user_id'])
                 follow_btn_text = "已关注" if following else "+ 关注"
@@ -50,23 +50,24 @@ def render_video_card(video, index):
                         create_notification(video['user_id'], 'follow', actor_id=user['id'])
                     st.rerun()
         
-        st.markdown(f'<p class="video-description">{video["description"] or "暂无描述"}</p>', unsafe_allow_html=True)
+        st.markdown(f'<p class="overlay-description">{video["description"] or "暂无描述"}</p>', unsafe_allow_html=True)
         
         if video['tags'] and video['tags'] != '[]':
-            st.markdown(f'<p class="video-tags">🏷️ {video["tags"]}</p>', unsafe_allow_html=True)
+            st.markdown(f'<p class="overlay-tags">🏷️ {video["tags"]}</p>', unsafe_allow_html=True)
         
-        st.markdown(f'<p class="music-info">🎵 原声 - @{video["username"]}</p>', unsafe_allow_html=True)
+        st.markdown(f'<p class="overlay-music">🎵 原声 - @{video["username"]}</p>', unsafe_allow_html=True)
         
         st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown('</div>', unsafe_allow_html=True)
     
-    with actions_col:
-        st.markdown('<div class="action-buttons">', unsafe_allow_html=True)
+    with main_cols[1]:
+        st.markdown('<div class="floating-actions">', unsafe_allow_html=True)
         
         is_liked = is_video_liked(video['id'], user_id) if user_id else False
         like_icon = "❤️" if is_liked else "🤍"
         like_count = format_count(video['likes_count'])
         
-        st.markdown(f'<div class="action-button">', unsafe_allow_html=True)
+        st.markdown(f'<div class="float-action-item">', unsafe_allow_html=True)
         if st.button(like_icon, key=f"like_{video['id']}", use_container_width=True):
             if user_id:
                 result = toggle_like(video['id'], user_id)
@@ -75,29 +76,29 @@ def render_video_card(video, index):
                 st.rerun()
             else:
                 st.warning("请先登录")
-        st.markdown(f'<span class="action-count">{like_count}</span>', unsafe_allow_html=True)
+        st.markdown(f'<span class="float-action-count">{like_count}</span>', unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
         
         comment_count = format_count(video['comments_count'])
-        st.markdown(f'<div class="action-button">', unsafe_allow_html=True)
+        st.markdown(f'<div class="float-action-item">', unsafe_allow_html=True)
         if st.button("💬", key=f"comment_btn_{video['id']}", use_container_width=True):
             st.session_state['show_comments'] = True
             st.session_state['current_comment_video'] = video
             st.rerun()
-        st.markdown(f'<span class="action-count">{comment_count}</span>', unsafe_allow_html=True)
+        st.markdown(f'<span class="float-action-count">{comment_count}</span>', unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
         
         share_count = format_count(video['shares_count'])
-        st.markdown(f'<div class="action-button">', unsafe_allow_html=True)
+        st.markdown(f'<div class="float-action-item">', unsafe_allow_html=True)
         if st.button("↗️", key=f"share_{video['id']}", use_container_width=True):
             increment_share_count(video['id'])
             st.success(f"分享链接已复制！视频ID: {video['id']}")
-        st.markdown(f'<span class="action-count">{share_count}</span>', unsafe_allow_html=True)
+        st.markdown(f'<span class="float-action-count">{share_count}</span>', unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
         
         is_fav = is_video_favorited(video['id'], user_id) if user_id else False
         fav_icon = "💛" if is_fav else "📁"
-        st.markdown(f'<div class="action-button">', unsafe_allow_html=True)
+        st.markdown(f'<div class="float-action-item">', unsafe_allow_html=True)
         if st.button(fav_icon, key=f"fav_{video['id']}", use_container_width=True):
             if user_id:
                 toggle_favorite(video['id'], user_id)
@@ -108,6 +109,7 @@ def render_video_card(video, index):
         
         st.markdown('</div>', unsafe_allow_html=True)
     
+    st.markdown('</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
 def render_comments_modal():
